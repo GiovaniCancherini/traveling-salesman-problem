@@ -1,11 +1,9 @@
 package com.cancherini.traveling_salesman_problem.algorithm;
 
-import com.cancherini.traveling_salesman_problem.algorithm.genetic.CrossoverStrategy;
-import com.cancherini.traveling_salesman_problem.algorithm.genetic.MutationStrategy;
 import com.cancherini.traveling_salesman_problem.algorithm.genetic.Population;
-import com.cancherini.traveling_salesman_problem.algorithm.genetic.SelectionStrategy;
 import com.cancherini.traveling_salesman_problem.domain.model.City;
 import com.cancherini.traveling_salesman_problem.domain.model.Travel;
+import lombok.Setter;
 import org.springframework.stereotype.Component;
 
 import javax.swing.SwingUtilities;
@@ -21,33 +19,17 @@ public class GeneticAlgorithm implements TspSolver {
     // === CONTROLE DE UI (NOVO) ===
     private static final long UI_INTERVAL_MS = 30; // ~33 FPS
     private long lastUiUpdate = 0;
-    private Consumer<Travel> onUpdate; // callback opcional
-
     private final Population population;
-    private final SelectionStrategy selectionStrategy;
-    private final CrossoverStrategy crossoverStrategy;
-    private final MutationStrategy mutationStrategy;
-
-    public GeneticAlgorithm(
-            Population population,
-            SelectionStrategy selectionStrategy,
-            CrossoverStrategy crossoverStrategy,
-            MutationStrategy mutationStrategy
-    ) {
-        this.population = population;
-        this.selectionStrategy = selectionStrategy;
-        this.crossoverStrategy = crossoverStrategy;
-        this.mutationStrategy = mutationStrategy;
-    }
-
     // === OPCIONAL: UI injeta isso ===
-    public void setOnUpdate(Consumer<Travel> onUpdate) {
-        this.onUpdate = onUpdate;
+    @Setter
+    private Consumer<Travel> onUpdate; // callback opcional=
+
+    public GeneticAlgorithm(Population population) {
+        this.population = population;
     }
 
     @Override
     public Travel solve(List<City> cities) {
-
         // 1. solução inicial aleatória
         List<City> shuffled = new ArrayList<>(cities);
         Collections.shuffle(shuffled);
@@ -113,45 +95,5 @@ public class GeneticAlgorithm implements TspSolver {
 
         Travel snapshot = best.copy();
         SwingUtilities.invokeLater(() -> onUpdate.accept(snapshot));
-    }
-
-    // ============================
-    // ===== CÓDIGO ANTIGO ========
-    // ============================
-
-    public Travel oldSolve(List<City> cities) {
-        System.out.println(">>> solve() started");
-
-        List<Travel> populationCurrent = population.initiatePopulation(cities);
-        Travel current = populationCurrent.getFirst();
-
-        for (int generation = 0; generation < MAX_GENERATIONS; generation++) {
-
-            populationCurrent.sort(
-                    Comparator.comparingDouble(Travel::getDistance)
-            );
-
-            List<Travel> elites = selectionStrategy.applyElitism(populationCurrent);
-            List<Travel> newPopulation = new ArrayList<>(elites);
-
-            while (newPopulation.size() < Population.POPULATION_LENGTH) {
-
-                Travel parent1 = selectionStrategy.choiceParent(populationCurrent);
-                Travel parent2 = selectionStrategy.choiceParent(populationCurrent);
-
-                Travel child = crossoverStrategy.crossover(parent1, parent2);
-                child = mutationStrategy.mutate(child);
-
-                newPopulation.add(child);
-            }
-
-            populationCurrent = newPopulation;
-        }
-
-        System.out.println(">>> solve() finished");
-
-        return populationCurrent.stream()
-                .min(Comparator.comparingDouble(Travel::getDistance))
-                .orElseThrow();
     }
 }

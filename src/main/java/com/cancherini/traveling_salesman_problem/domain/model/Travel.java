@@ -42,13 +42,8 @@ public class Travel {
         distance = -1;
     }
 
-    public void invertSegment(int init, int end) {
-        while (init < end) {
-            swapCities(init, end);
-            init++;
-            end--;
-        }
-        distance = -1;
+    public Travel copy() {
+        return new Travel(new ArrayList<>(this.route));
     }
 
     @Override

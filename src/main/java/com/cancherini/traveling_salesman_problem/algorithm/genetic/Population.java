@@ -10,7 +10,7 @@ import java.util.List;
 
 @Component
 public class Population {
-    public final static int POPULATION_LENGTH = 50;
+    public final static int POPULATION_LENGTH = 1;
 
     public List<Travel> initiatePopulation(List<City> cities) {
 

@@ -51,6 +51,10 @@ public class Travel {
         distance = -1;
     }
 
+    public Travel copy() {
+        return new Travel(new ArrayList<>(this.route));
+    }
+
     @Override
     public String toString() {
         return "Travel {" + "route=" + route + ", distance=" + getDistance() + '}';

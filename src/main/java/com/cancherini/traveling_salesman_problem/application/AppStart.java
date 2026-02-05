@@ -45,18 +45,13 @@ public class AppStart implements CommandLineRunner {
         });
 
         // 3. rodar o algoritmo em background
+        geneticAlgorithm.setOnUpdate(mainWindow::updateSolution);
+
         new Thread(() -> {
-            //System.out.println(">>> GA thread started");
-
-            Travel solution = geneticAlgorithm.solve(cities);
-
-            //System.out.println(">>> GA finished");
-
-            // 4. atualizar UI quando terminar
-            SwingUtilities.invokeLater(() -> {
-                mainWindow.updateSolution(solution);
-            });
-
-        }, "ga-worker").start();
+            Travel best = geneticAlgorithm.solve(cities);
+            SwingUtilities.invokeLater(() ->
+                    mainWindow.show(cities, best)
+            );
+        }).start();
     }
 }

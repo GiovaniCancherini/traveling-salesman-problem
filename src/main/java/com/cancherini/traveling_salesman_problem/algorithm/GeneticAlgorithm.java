@@ -8,31 +8,51 @@ import com.cancherini.traveling_salesman_problem.domain.model.City;
 import com.cancherini.traveling_salesman_problem.domain.model.Travel;
 import org.springframework.stereotype.Component;
 
+import javax.swing.SwingUtilities;
 import java.util.*;
+import java.util.function.Consumer;
 
 @Component
 public class GeneticAlgorithm implements TspSolver {
-    private final static int MAX_GENERATIONS = Integer.MAX_VALUE;
-    private final static Random RANDOM = new Random();
+
+    private static final int MAX_GENERATIONS = Integer.MAX_VALUE;
+    private static final Random RANDOM = new Random();
+
+    // === CONTROLE DE UI (NOVO) ===
+    private static final long UI_INTERVAL_MS = 30; // ~33 FPS
+    private long lastUiUpdate = 0;
+    private Consumer<Travel> onUpdate; // callback opcional
+
     private final Population population;
     private final SelectionStrategy selectionStrategy;
     private final CrossoverStrategy crossoverStrategy;
     private final MutationStrategy mutationStrategy;
 
-    public GeneticAlgorithm(Population population, SelectionStrategy selectionStrategy, CrossoverStrategy crossoverStrategy, MutationStrategy mutationStrategy) {
+    public GeneticAlgorithm(
+            Population population,
+            SelectionStrategy selectionStrategy,
+            CrossoverStrategy crossoverStrategy,
+            MutationStrategy mutationStrategy
+    ) {
         this.population = population;
         this.selectionStrategy = selectionStrategy;
         this.crossoverStrategy = crossoverStrategy;
         this.mutationStrategy = mutationStrategy;
     }
 
+    // === OPCIONAL: UI injeta isso ===
+    public void setOnUpdate(Consumer<Travel> onUpdate) {
+        this.onUpdate = onUpdate;
+    }
+
     @Override
     public Travel solve(List<City> cities) {
+
         // 1. solução inicial aleatória
         List<City> shuffled = new ArrayList<>(cities);
         Collections.shuffle(shuffled);
-        Travel current = new Travel(shuffled);
 
+        Travel current = new Travel(shuffled);
         Travel best = current.copy();
 
         for (int i = 0; i < MAX_GENERATIONS; i++) {
@@ -54,58 +74,82 @@ public class GeneticAlgorithm implements TspSolver {
 
                 if (current.getDistance() < best.getDistance()) {
                     best = current.copy();
+
+                    // === ATUALIZA UI COM THROTTLE (NOVO) ===
+                    notifyUiIfNeeded(best);
                 }
             }
 
-            // (opcional) log ou callback visual
+            // log eventual
             if (i % 10_000 == 0) {
                 System.out.printf("iter %d | best = %.2f%n", i, best.getDistance());
             }
         }
+
+        // garante última atualização
+        notifyUiForce(best);
+
         return best;
     }
+
+    // ============================
+    // ===== MÉTODOS DE UI ========
+    // ============================
+
+    private void notifyUiIfNeeded(Travel best) {
+        if (onUpdate == null) return;
+
+        long now = System.currentTimeMillis();
+        if (now - lastUiUpdate >= UI_INTERVAL_MS) {
+            lastUiUpdate = now;
+
+            Travel snapshot = best.copy();
+            SwingUtilities.invokeLater(() -> onUpdate.accept(snapshot));
+        }
+    }
+
+    private void notifyUiForce(Travel best) {
+        if (onUpdate == null) return;
+
+        Travel snapshot = best.copy();
+        SwingUtilities.invokeLater(() -> onUpdate.accept(snapshot));
+    }
+
+    // ============================
+    // ===== CÓDIGO ANTIGO ========
+    // ============================
 
     public Travel oldSolve(List<City> cities) {
         System.out.println(">>> solve() started");
 
-        // 1. população inicial
         List<Travel> populationCurrent = population.initiatePopulation(cities);
-
         Travel current = populationCurrent.getFirst();
 
-        // 2. loop evolutivo
         for (int generation = 0; generation < MAX_GENERATIONS; generation++) {
-            // ordenar por fitness (menor distância é melhor)
+
             populationCurrent.sort(
                     Comparator.comparingDouble(Travel::getDistance)
             );
 
-            // selecionar elites
             List<Travel> elites = selectionStrategy.applyElitism(populationCurrent);
-
-            // nova população começa com elites
             List<Travel> newPopulation = new ArrayList<>(elites);
 
-            // gerar filhos até completar população
             while (newPopulation.size() < Population.POPULATION_LENGTH) {
 
                 Travel parent1 = selectionStrategy.choiceParent(populationCurrent);
                 Travel parent2 = selectionStrategy.choiceParent(populationCurrent);
 
                 Travel child = crossoverStrategy.crossover(parent1, parent2);
-
                 child = mutationStrategy.mutate(child);
 
                 newPopulation.add(child);
             }
 
-            // substitui população
             populationCurrent = newPopulation;
         }
 
         System.out.println(">>> solve() finished");
 
-        // 3. retorna o melhor da última população
         return populationCurrent.stream()
                 .min(Comparator.comparingDouble(Travel::getDistance))
                 .orElseThrow();

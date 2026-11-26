@@ -1,4 +1,4 @@
-## Traveling Salesman Problem – Revisited
+# Traveling Salesman Problem: Revisited
 
 This project is a **revisit and refactor** of an old academic assignment developed during the *Algorithm Design and Optimization* course.
 At the time, the goal was to solve the **Traveling Salesman Problem (TSP)** using **Genetic Algorithms**.
@@ -29,7 +29,7 @@ The first solution focused heavily on:
 * Mutation strategies
 * Worst-swap operations
 
-It worked and produced results — but with **unnecessary complexity**.
+It worked and produced results, but with **unnecessary complexity**.
 
 ---
 
@@ -168,4 +168,4 @@ It made clear that:
 * Java + Spring and .NET ecosystems are far more similar than they seem
 * Good architecture matters just as much as good algorithms
 
-Seeing the contrast between the old and new solutions was incredibly satisfying — and a solid reminder that **real growth happens over time**.
+Seeing the contrast between the old and new solutions was incredibly satisfying, and a solid reminder that **real growth happens over time**.
